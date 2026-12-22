@@ -1789,7 +1789,7 @@
                 discountPct > 0 ? `code ${promoState.promo.code}` : null
             ].filter(Boolean).join(', ');
             const optText = options ? ` (${options})` : '';
-            const msg = `${greeting}Je souhaite réserver ${people} paddle(s) en formule ${duration} à ${locationText} le ${dateFR} (${slot})${optText}. Estimation : ${total} €.`;
+            const msg = `${greeting}Je souhaite réserver ${people} pour personne(s) en formule ${duration} à ${locationText} le ${dateFR} (${slot})${optText}. Estimation : ${total} €.`;
 
             document.getElementById('sms-bubble').textContent = msg;
             document.getElementById('real-sms-link').href = `sms:+${cfg.phone}?body=${encodeURIComponent(msg)}`;
