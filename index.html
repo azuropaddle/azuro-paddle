@@ -1793,15 +1793,6 @@
             }
             return btoa(unescape(encodeURIComponent(text)));
         }
-        async function ensureDefaultAuth() {
-            const saved = readJSON(ADMIN_AUTH_KEY, null);
-            if (saved && saved.salt && saved.hash) return saved;
-            const salt = 'azuro_salt_83';
-            const hash = await hashSecret(salt, '1234');
-            const auth = { salt, hash };
-            writeJSON(ADMIN_AUTH_KEY, auth);
-            return auth;
-        }
 function openAdminModal() {
             const modal = document.getElementById('admin-modal');
             if (!modal) return;
@@ -2315,9 +2306,8 @@ function openAdminModal() {
 
                 const newSecret = document.getElementById('admin-new-pin').value.trim();
                 if (newSecret) {
-                    const salt = 'azuro_salt_83';
-                    const hash = await hashSecret(salt, newSecret);
-                    writeJSON(ADMIN_AUTH_KEY, { salt, hash });
+                    document.getElementById('admin-new-pin').value = '';
+                    showAdminStatus('Changement de mot de passe à faire dans Supabase Auth.', 3500);
                 }
 
                 writeJSON(ADMIN_CONFIG_KEY, nextConfig);
@@ -2564,7 +2554,19 @@ function openAdminModal() {
     try {
       const cloudCfg = await loadSiteStateFromCloud();
       if (cloudCfg && typeof cloudCfg === 'object') {
-        writeJSON(ADMIN_CONFIG_KEY, cloudCfg);
+        const mergedCfg = {
+          ...DEFAULT_ADMIN_CONFIG,
+          ...cloudCfg,
+          offerTexts: {
+            ...DEFAULT_ADMIN_CONFIG.offerTexts,
+            ...(cloudCfg.offerTexts || {})
+          },
+          zones: Array.isArray(cloudCfg.zones) && cloudCfg.zones.length
+            ? cloudCfg.zones
+            : DEFAULT_ADMIN_CONFIG.zones,
+          promos: Array.isArray(cloudCfg.promos) ? cloudCfg.promos : []
+        };
+        writeJSON(ADMIN_CONFIG_KEY, mergedCfg);
         applyConfigToSite();
       }
     } catch (e) {
