@@ -420,13 +420,9 @@
                         </div>
                         <div>
                             <label for="sms-slot" class="block text-sm font-semibold text-navy mb-2">Horaire souhaité</label>
-                            <select id="sms-slot" onchange="updateSMS()" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-limebrand">
-                                <option value="09h00 – 13h00">09h00 – 13h00</option>
-                                <option value="10h00 – 14h00" selected>10h00 – 14h00</option>
-                                <option value="14h00 – 18h00">14h00 – 18h00</option>
-                                <option value="16h00 – 20h00">16h00 – 20h00</option>
-                            </select>
+                            <input id="sms-slot" type="text" placeholder="Ex : 10h30 - 14h30 ou 15h00" oninput="updateSMS()" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-limebrand">
                         </div>
+
                     </div>
 
                     <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white cursor-pointer">
@@ -1652,11 +1648,6 @@
             updateSMS();
         }
         function handleDurationChange() {
-            const dur = document.getElementById('sms-duration').value;
-            const slot = document.getElementById('sms-slot');
-            slot.innerHTML = dur === '2h'
-                ? '<option value="09h00 – 11h00">09h00 – 11h00</option><option value="11h30 – 13h30">11h30 – 13h30</option><option value="14h00 – 16h00">14h00 – 16h00</option><option value="17h00 – 19h00">17h00 – 19h00</option>'
-                : '<option value="09h00 – 13h00">09h00 – 13h00</option><option value="10h00 – 14h00" selected>10h00 – 14h00</option><option value="14h00 – 18h00">14h00 – 18h00</option><option value="16h00 – 20h00">16h00 – 20h00</option>';
             updateSMS();
         }
         function toggleCase() {
@@ -1761,7 +1752,7 @@
             const cityFee = Number(citySelect.selectedOptions[0]?.dataset.fee) || 0;
             const address = document.getElementById('sms-address').value.trim();
             const dateVal = document.getElementById('sms-date').value;
-            const slot = document.getElementById('sms-slot').value;
+            const slot = document.getElementById('sms-slot').value.trim() || 'horaire à préciser';
 
             const subtotal = (rate * people) + (bag ? cfg.bagPrice : 0) + (hasCase ? caseQty * cfg.casePrice : 0) + cityFee;
 
