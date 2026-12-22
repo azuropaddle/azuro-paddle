@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://azuropaddle.github.io/azuro-paddle/sitemap.xml
