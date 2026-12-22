@@ -397,6 +397,7 @@
                                 <span id="sms-people-val" class="font-display font-extrabold text-xl text-navy">2</span>
                                 <button type="button" onclick="changePeople(1)" class="w-10 h-10 rounded-lg bg-slate-100 text-navy font-bold">+</button>
                             </div>
+                            <p class="text-[11px] text-slate-500 mt-1.5">À savoir : <strong>1 paddle = 2 places</strong>.</p>
                         </div>
                         <div>
                             <label for="sms-duration" class="block text-sm font-semibold text-navy mb-2">Durée</label>
@@ -511,7 +512,17 @@
             </div>
 
             <div class="space-y-3">
-                <details class="group rounded-2xl bg-white border border-slate-200/80 shadow-sm p-5">
+            <details class="group rounded-2xl bg-white border border-slate-200/80 shadow-sm p-5">
+                <summary class="font-display font-bold text-base sm:text-lg text-navy cursor-pointer list-none flex items-center justify-between gap-4">
+                    <span>Combien de places y a-t-il sur un paddle ?</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-limebrand group-open:rotate-180 transition-transform shrink-0"></i>
+                </summary>
+                <p class="text-slate-600 text-sm sm:text-base mt-3 leading-relaxed">
+                    Un paddle dispose de <strong>2 places</strong>, ce qui est parfait pour naviguer seul ou à deux.
+                </p>
+            </details>
+
+            <details class="group rounded-2xl bg-white border border-slate-200/80 shadow-sm p-5">
                     <summary class="font-display font-bold text-base sm:text-lg text-navy cursor-pointer list-none flex items-center justify-between gap-4">
                         <span>Le paddle est-il déjà gonflé à la livraison ?</span>
                         <i class="fa-solid fa-chevron-down text-xs text-limebrand group-open:rotate-180 transition-transform shrink-0"></i>
