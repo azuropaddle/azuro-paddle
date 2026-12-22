@@ -2547,5 +2547,60 @@
         });
     </script> 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+  const SUPABASE_URL = 'https://itzfngabdgcfvrzpvjdr.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable__dBYQgOuNXPIxxgXCOTJsw_46Adtyom';
+  const SITE_STATE_ID = 'azuro-paddle-main';
+
+  window.azuroSupabase = window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+
+  async function loginAdminSupabase(email, password) {
+    if (!window.azuroSupabase) throw new Error('SDK Supabase non chargé.');
+    const { data, error } = await window.azuroSupabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    });
+    if (error) throw error;
+    return data.session;
+  }
+
+  async function logoutAdminSupabase() {
+    if (!window.azuroSupabase) return;
+    await window.azuroSupabase.auth.signOut();
+  }
+
+  async function isAdminAuthenticated() {
+    if (!window.azuroSupabase) return false;
+    const { data } = await window.azuroSupabase.auth.getSession();
+    return Boolean(data?.session);
+  }
+
+  async function loadSiteStateFromCloud() {
+    if (!window.azuroSupabase) return null;
+    const { data, error } = await window.azuroSupabase
+      .from('site_state')
+      .select('payload, updated_at')
+      .eq('id', SITE_STATE_ID)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.payload ?? null;
+  }
+
+  async function saveSiteStateToCloud(payload) {
+    if (!window.azuroSupabase) throw new Error('SDK Supabase non chargé.');
+    const { data: sessionData } = await window.azuroSupabase.auth.getSession();
+    if (!sessionData?.session) throw new Error('Connexion admin requise.');
+
+    const { error } = await window.azuroSupabase
+      .from('site_state')
+      .upsert(
+        { id: SITE_STATE_ID, payload, updated_at: new Date().toISOString() },
+        { onConflict: 'id' }
+      );
+    if (error) throw error;
+  }
+</script>
 </body>
 </html>
