@@ -2560,6 +2560,23 @@ function openAdminModal() {
       );
     if (error) throw error;
   }
-</script>
+        (async () => {
+    try {
+      const cloudCfg = await loadSiteStateFromCloud();
+      if (cloudCfg && typeof cloudCfg === 'object') {
+        writeJSON(ADMIN_CONFIG_KEY, cloudCfg);
+        applyConfigToSite();
+      }
+    } catch (e) {
+      console.warn('Chargement cloud ignoré :', e);
+    }
+    if (window.azuroSupabase) {
+      window.azuroSupabase.auth.onAuthStateChange((_event, session) => {
+        adminUnlocked = Boolean(session);
+        updateAdminQuickButton();
+      });
+    }
+  })();
+</script> 
 </body>
 </html>
