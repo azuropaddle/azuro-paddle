@@ -723,6 +723,10 @@
             <!-- Connexion (mot de passe secret, pas affiché) -->
             <div id="admin-login-box" class="py-6 space-y-4 max-w-md mx-auto">
                 <div>
+                    <label for="admin-email-input" class="block text-sm font-semibold text-navy mb-1.5">Email administrateur</label>
+                    <input id="admin-email-input" type="email" placeholder="admin@exemple.com" onkeydown="if(event.key==='Enter')unlockAdmin()" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand">
+                </div>
+                <div>
                     <label for="admin-pin-input" class="block text-sm font-semibold text-navy mb-1.5">Mot de passe administrateur</label>
                     <input id="admin-pin-input" type="password" placeholder="Entrez votre mot de passe" onkeydown="if(event.key==='Enter')unlockAdmin()" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand">
                 </div>
@@ -730,11 +734,6 @@
                     Déverrouiller
                 </button>
                 <p id="admin-login-error" class="text-xs text-red-600 font-medium min-h-[1rem]"></p>
-                <div id="admin-alert-actions" class="hidden flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs">
-                    <span id="admin-alert-summary" class="text-amber-900 font-medium flex-1"></span>
-                    <a id="admin-alert-sms-link" href="#" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Notifier par SMS</a>
-                    <a id="admin-alert-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white font-semibold">WhatsApp</a>
-                </div>
             </div>
 
             <!-- Panneau Admin -->
@@ -1803,62 +1802,47 @@
             writeJSON(ADMIN_AUTH_KEY, auth);
             return auth;
         }
-        function openAdminModal() {
+function openAdminModal() {
             const modal = document.getElementById('admin-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
-            if (adminUnlocked || isAdminSessionSaved()) {
-                showAdminPanelUnlocked();
-            } else {
-                lockAdmin(false);
-            }
+            isAdminAuthenticated().then(ok => {
+                if (ok) showAdminPanelUnlocked();
+                else lockAdmin(false);
+            });
         }
         function closeAdminModal() {
             document.getElementById('admin-modal').classList.add('hidden');
         }
         function isAdminSessionSaved() {
-            try {
-                return localStorage.getItem(ADMIN_SESSION_KEY) === '1';
-            } catch (e) {
-                return false;
-            }
-        }
-        function setAdminSessionSaved(unlocked) {
-            try {
-                if (unlocked) {
-                    localStorage.setItem(ADMIN_SESSION_KEY, '1');
-                } else {
-                    localStorage.removeItem(ADMIN_SESSION_KEY);
-                }
-            } catch (e) {}
-            updateAdminQuickButton();
+            return false;
         }
         function updateAdminQuickButton() {
             const btn = document.getElementById('admin-quick-btn');
             if (!btn) return;
-            const active = Boolean(adminUnlocked || isAdminSessionSaved());
-            btn.classList.toggle('hidden', !active);
+            btn.classList.toggle('hidden', !adminUnlocked);
         }
         function showAdminPanelUnlocked() {
             adminUnlocked = true;
-            setAdminSessionSaved(true);
+            updateAdminQuickButton();
             document.getElementById('admin-login-box').classList.add('hidden');
             document.getElementById('admin-panel').classList.remove('hidden');
             document.getElementById('admin-login-error').textContent = '';
             showAdminStatus('', 0);
-            hideFailedLoginAlert();
             switchAdminTab('tarifs');
             fillAdminPanel();
         }
-        function lockAdmin(clearSession = true) {
+        async function lockAdmin(signOutCloud = true) {
             adminUnlocked = false;
-            if (clearSession) setAdminSessionSaved(false);
+            updateAdminQuickButton();
+            if (signOutCloud) {
+                try { await logoutAdminSupabase(); } catch (e) {}
+            }
             document.getElementById('admin-panel').classList.add('hidden');
             document.getElementById('admin-login-box').classList.remove('hidden');
             document.getElementById('admin-pin-input').value = '';
             document.getElementById('admin-login-error').textContent = '';
             showAdminStatus('', 0);
-            hideFailedLoginAlert();
         }
         function handleAdminEnterKey(e) {
             if (e.key !== 'Enter' || !adminUnlocked) return;
@@ -1871,34 +1855,6 @@
             }
             saveAdminSettings();
         }
-        function hideFailedLoginAlert() {
-            const box = document.getElementById('admin-alert-actions');
-            if (box) box.classList.add('hidden');
-        }
-        function triggerFailedLoginAlert(attemptsCount, locked) {
-            const cfg = getAdminConfig();
-            const alertPhone = cfg.alertPhone || cfg.phone;
-            const nowStr = new Date().toLocaleString('fr-FR');
-            const msg = locked
-                ? `Alerte Azuro Paddle : 3 échecs de mot de passe Admin (verrouillé 30s) le ${nowStr}.`
-                : `Alerte Azuro Paddle : tentative échouée (${attemptsCount}/3) sur le menu Admin le ${nowStr}.`;
-
-            const box = document.getElementById('admin-alert-actions');
-            const summary = document.getElementById('admin-alert-summary');
-            const smsLink = document.getElementById('admin-alert-sms-link');
-            const waLink = document.getElementById('admin-alert-wa-link');
-
-            summary.textContent = `Alerte ouverte pour ${formatPhoneDisplay(alertPhone)} (validez l'envoi dans votre application SMS ou WhatsApp).`;
-            smsLink.href = `sms:+${alertPhone}?body=${encodeURIComponent(msg)}`;
-            waLink.href = `https://wa.me/${alertPhone}?text=${encodeURIComponent(msg)}`;
-            box.classList.remove('hidden');
-
-            if (locked) {
-                try {
-                    window.location.href = smsLink.href;
-                } catch (e) {}
-            }
-        }
         async function unlockAdmin() {
             const now = Date.now();
             if (now < lockoutUntil) {
@@ -1906,22 +1862,24 @@
                 document.getElementById('admin-login-error').textContent = `Trop de tentatives. Réessayez dans ${sec}s.`;
                 return;
             }
-            const secret = document.getElementById('admin-pin-input').value;
-            const auth = await ensureDefaultAuth();
-            const hash = await hashSecret(auth.salt, secret);
-            if (hash === auth.hash) {
+            const email = (document.getElementById('admin-email-input')?.value || '').trim();
+            const password = document.getElementById('admin-pin-input')?.value || '';
+            if (!email || !password) {
+                document.getElementById('admin-login-error').textContent = 'Renseignez l’email et le mot de passe.';
+                return;
+            }
+            try {
+                await loginAdminSupabase(email, password);
                 failedAttempts = 0;
                 showAdminPanelUnlocked();
-            } else {
+            } catch (err) {
                 failedAttempts += 1;
                 if (failedAttempts >= 3) {
                     lockoutUntil = Date.now() + 30000;
                     failedAttempts = 0;
-                    document.getElementById('admin-login-error').textContent = 'Mot de passe incorrect. Verrouillé 30 secondes.';
-                    triggerFailedLoginAlert(3, true);
+                    document.getElementById('admin-login-error').textContent = 'Connexion refusée. Verrouillé 30 secondes.';
                 } else {
-                    document.getElementById('admin-login-error').textContent = `Mot de passe incorrect (${failedAttempts}/3).`;
-                    triggerFailedLoginAlert(failedAttempts, false);
+                    document.getElementById('admin-login-error').textContent = err?.message || `Connexion refusée (${failedAttempts}/3).`;
                 }
             }
         }
@@ -2363,11 +2321,12 @@
                 }
 
                 writeJSON(ADMIN_CONFIG_KEY, nextConfig);
+                await saveSiteStateToCloud(nextConfig);
                 applyConfigToSite();
-                showAdminStatus('Réglages enregistrés.', 2000);
+                showAdminStatus('Réglages enregistrés (local + cloud).', 2500);
             } catch (err) {
                 console.error('Erreur sauvegarde admin:', err);
-                showAdminStatus('Erreur lors de l\'enregistrement.', 3000);
+                showAdminStatus(err?.message || "Erreur lors de l'enregistrement.", 3500);
             }
         }
 
