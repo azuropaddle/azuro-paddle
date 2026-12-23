@@ -2503,88 +2503,335 @@ function openAdminModal() {
     </script> 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-  const SUPABASE_URL = 'https://itzfngabdgcfvrzpvjdr.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable__dBYQgOuNXPIxxgXCOTJsw_46Adtyom';
-  const SITE_STATE_ID = 'azuro-paddle-main';
+      const SUPABASE_URL = 'https://itzfngabdgcfvrzpvjdr.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable__dBYQgOuNXPIxxgXCOTJsw_46Adtyom';
+      const SITE_STATE_ID = 'azuro-paddle-main';
 
-  window.azuroSupabase = window.supabase
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-    : null;
+      window.azuroSupabase = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
 
-  async function loginAdminSupabase(email, password) {
-    if (!window.azuroSupabase) throw new Error('SDK Supabase non chargé.');
-    const { data, error } = await window.azuroSupabase.auth.signInWithPassword({
-      email: email.trim(),
-      password
-    });
-    if (error) throw error;
-    return data.session;
-  }
+      let cloudReviewsCache = [];
 
-  async function logoutAdminSupabase() {
-    if (!window.azuroSupabase) return;
-    await window.azuroSupabase.auth.signOut();
-  }
-
-  async function isAdminAuthenticated() {
-    if (!window.azuroSupabase) return false;
-    const { data } = await window.azuroSupabase.auth.getSession();
-    return Boolean(data?.session);
-  }
-
-  async function loadSiteStateFromCloud() {
-    if (!window.azuroSupabase) return null;
-    const { data, error } = await window.azuroSupabase
-      .from('site_state')
-      .select('payload, updated_at')
-      .eq('id', SITE_STATE_ID)
-      .maybeSingle();
-    if (error) throw error;
-    return data?.payload ?? null;
-  }
-
-  async function saveSiteStateToCloud(payload) {
-    if (!window.azuroSupabase) throw new Error('SDK Supabase non chargé.');
-    const { data: sessionData } = await window.azuroSupabase.auth.getSession();
-    if (!sessionData?.session) throw new Error('Connexion admin requise.');
-
-    const { error } = await window.azuroSupabase
-      .from('site_state')
-      .upsert(
-        { id: SITE_STATE_ID, payload, updated_at: new Date().toISOString() },
-        { onConflict: 'id' }
-      );
-    if (error) throw error;
-  }
-        (async () => {
-    try {
-      const cloudCfg = await loadSiteStateFromCloud();
-      if (cloudCfg && typeof cloudCfg === 'object') {
-        const mergedCfg = {
-          ...DEFAULT_ADMIN_CONFIG,
-          ...cloudCfg,
-          offerTexts: {
-            ...DEFAULT_ADMIN_CONFIG.offerTexts,
-            ...(cloudCfg.offerTexts || {})
-          },
-          zones: Array.isArray(cloudCfg.zones) && cloudCfg.zones.length
-            ? cloudCfg.zones
-            : DEFAULT_ADMIN_CONFIG.zones,
-          promos: Array.isArray(cloudCfg.promos) ? cloudCfg.promos : []
+      function normalizeCloudReview(row) {
+        if (!row) return null;
+        return {
+          id: row.id,
+          name: row.name,
+          city: row.city,
+          rating: clampRating(row.rating),
+          comment: row.comment,
+          likes: Math.max(0, Number(row.likes) || 0),
+          adminLikes: Math.max(0, Number(row.admin_likes ?? row.adminLikes) || 0),
+          certified: Boolean(row.certified),
+          approved: row.approved !== false
         };
-        writeJSON(ADMIN_CONFIG_KEY, mergedCfg);
-        applyConfigToSite();
       }
-    } catch (e) {
-      console.warn('Chargement cloud ignoré :', e);
-    }
-    if (window.azuroSupabase) {
-      window.azuroSupabase.auth.onAuthStateChange((_event, session) => {
-        adminUnlocked = Boolean(session);
-        updateAdminQuickButton();
-      });
-    }
-  })();
+
+      async function loginAdminSupabase(email, password) {
+        if (!window.azuroSupabase) throw new Error('SDK Supabase non chargé.');
+        const { data, error } = await window.azuroSupabase.auth.signInWithPassword({
+          email: email.trim(),
+          password
+        });
+        if (error) throw error;
+        return data.session;
+      }
+
+      async function logoutAdminSupabase() {
+        if (!window.azuroSupabase) return;
+        await window.azuroSupabase.auth.signOut();
+      }
+
+      async function isAdminAuthenticated() {
+        if (!window.azuroSupabase) return false;
+        const { data } = await window.azuroSupabase.auth.getSession();
+        return Boolean(data?.session);
+      }
+
+      async function loadSiteStateFromCloud() {
+        if (!window.azuroSupabase) return null;
+        const { data, error } = await window.azuroSupabase
+          .from('site_state')
+          .select('payload, updated_at')
+          .eq('id', SITE_STATE_ID)
+          .maybeSingle();
+        if (error) throw error;
+        return data?.payload ?? null;
+      }
+
+      async function saveSiteStateToCloud(payload) {
+        if (!window.azuroSupabase) throw new Error('SDK Supabase non chargé.');
+        const { data: sessionData } = await window.azuroSupabase.auth.getSession();
+        if (!sessionData?.session) throw new Error('Connexion admin requise.');
+
+        const { error } = await window.azuroSupabase
+          .from('site_state')
+          .upsert(
+            { id: SITE_STATE_ID, payload, updated_at: new Date().toISOString() },
+            { onConflict: 'id' }
+          );
+        if (error) throw error;
+      }
+
+      async function loadReviewsFromCloud() {
+        if (!window.azuroSupabase) return;
+        const { data, error } = await window.azuroSupabase
+          .from('reviews')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+
+        cloudReviewsCache = (Array.isArray(data) ? data : [])
+          .map(normalizeCloudReview)
+          .filter(Boolean);
+
+        writeJSON(STORAGE_KEY, cloudReviewsCache);
+        renderSavedReviews();
+      }
+
+      function getReviewsList() {
+        if (window.azuroSupabase) return cloudReviewsCache;
+        return readJSON(STORAGE_KEY, []);
+      }
+
+      // Surcharge des fonctions d'avis pour utiliser Supabase
+      addReview = async function(e) {
+        e.preventDefault();
+        const name = document.getElementById('review-name').value.trim();
+        const city = document.getElementById('review-city').value.trim();
+        const comment = document.getElementById('review-comment').value.trim();
+        const rating = clampRating(document.getElementById('review-rating').value);
+        if (!name || !city || !comment) return;
+
+        if (isUserBanned(name, city, 'reviews_only')) {
+          updateBanUI();
+          return;
+        }
+
+        const id = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : `rev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+        const submitBtn = document.getElementById('review-submit-btn');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          if (!window.azuroSupabase) throw new Error('Supabase indisponible.');
+
+          const { error } = await window.azuroSupabase
+            .from('reviews')
+            .insert({
+              id,
+              name,
+              city,
+              rating,
+              comment,
+              likes: 0,
+              admin_likes: 0,
+              certified: false,
+              approved: true
+            });
+          if (error) throw error;
+
+          const myIds = readJSON(MY_REVIEWS_KEY, []);
+          if (!myIds.includes(id)) {
+            myIds.push(id);
+            writeJSON(MY_REVIEWS_KEY, myIds);
+          }
+
+          await loadReviewsFromCloud();
+          e.target.reset();
+          document.getElementById('review-rating').value = '5';
+          updateBanUI();
+        } catch (err) {
+          console.error('Erreur publication avis :', err);
+          alert("Impossible de publier l'avis pour le moment.");
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      };
+
+      toggleClientLike = async function(id) {
+        const myLikes = readJSON(MY_LIKES_KEY, []);
+        const alreadyLiked = myLikes.includes(id);
+        const delta = alreadyLiked ? -1 : 1;
+
+        try {
+          if (!window.azuroSupabase) return;
+          const { error } = await window.azuroSupabase.rpc('toggle_review_like', {
+            review_id: id,
+            delta
+          });
+          if (error) throw error;
+
+          const updatedMyLikes = alreadyLiked
+            ? myLikes.filter(item => item !== id)
+            : [...myLikes, id];
+          writeJSON(MY_LIKES_KEY, updatedMyLikes);
+
+          await loadReviewsFromCloud();
+        } catch (err) {
+          console.error('Erreur like avis :', err);
+        }
+      };
+
+      deleteMyReview = async function(id) {
+        const myIds = readJSON(MY_REVIEWS_KEY, []);
+        if (!myIds.includes(id)) return;
+        if (!adminUnlocked) {
+          alert("La suppression d'un avis publié nécessite d'être connecté en mode Admin.");
+          return;
+        }
+        await deleteAdminReview(id);
+      };
+
+      deleteAdminReview = async function(id) {
+        if (!adminUnlocked || !window.azuroSupabase) return;
+        const { error } = await window.azuroSupabase.from('reviews').delete().eq('id', id);
+        if (error) {
+          showAdminStatus('Suppression impossible.', 3000);
+          return;
+        }
+        writeJSON(MY_REVIEWS_KEY, readJSON(MY_REVIEWS_KEY, []).filter(item => item !== id));
+        writeJSON(MY_LIKES_KEY, readJSON(MY_LIKES_KEY, []).filter(item => item !== id));
+        await loadReviewsFromCloud();
+      };
+
+      adjustAdminLike = async function(id, delta) {
+        if (!adminUnlocked || !window.azuroSupabase) return;
+        const target = cloudReviewsCache.find(r => r.id === id);
+        const nextVal = Math.max(0, (Number(target?.adminLikes) || 0) + delta);
+        const { error } = await window.azuroSupabase
+          .from('reviews')
+          .update({ admin_likes: nextVal })
+          .eq('id', id);
+        if (error) {
+          showAdminStatus('Mise à jour du like impossible.', 3000);
+          return;
+        }
+        await loadReviewsFromCloud();
+      };
+
+      toggleCertifyReview = async function(id) {
+        if (!adminUnlocked || !window.azuroSupabase) return;
+        const target = cloudReviewsCache.find(r => r.id === id);
+        const nextCert = !Boolean(target?.certified);
+        const { error } = await window.azuroSupabase
+          .from('reviews')
+          .update({ certified: nextCert })
+          .eq('id', id);
+        if (error) {
+          showAdminStatus('Certification impossible.', 3000);
+          return;
+        }
+        await loadReviewsFromCloud();
+      };
+
+      renderSavedReviews = function() {
+        const saved = getReviewsList();
+        const myIds = new Set(readJSON(MY_REVIEWS_KEY, []));
+        const myLikes = new Set(readJSON(MY_LIKES_KEY, []));
+        const grid = document.getElementById('reviews-grid');
+        grid.querySelectorAll('[data-dynamic-review="true"]').forEach(el => el.remove());
+
+        if (!Array.isArray(saved)) return;
+        saved.forEach(r => {
+          if (!r || !r.id) return;
+          if (isUserBanned(r.name, r.city, 'reviews_only')) return;
+          grid.appendChild(createReviewCard(r, adminUnlocked && myIds.has(r.id), myLikes.has(r.id)));
+        });
+        if (adminUnlocked) {
+          renderAdminReviews();
+          renderAdminBans();
+        }
+      };
+
+      renderAdminReviews = function() {
+        const reviews = getReviewsList();
+        const reviewsBox = document.getElementById('admin-reviews-list');
+        if (!reviewsBox) return;
+        const guideHTML = `
+          <div class="rounded-xl bg-navy-50 border border-navy-100 p-3 text-xs text-navy space-y-1 mb-3">
+            <p class="font-bold text-navy"><i class="fa-solid fa-circle-info text-limebrand mr-1"></i> Guide rapide — Modération des avis (Supabase)</p>
+            <ul class="list-disc pl-4 space-y-0.5 text-slate-600">
+              <li><strong>Admin +1 / -1</strong> : met à jour le badge Admin pour tout le monde.</li>
+              <li><strong>Certifier</strong> : affiche le badge vert « Certifié » sur le site.</li>
+              <li><strong>Supprimer</strong> : supprime définitivement l'avis de la base Supabase.</li>
+            </ul>
+          </div>
+        `;
+        if (!Array.isArray(reviews) || !reviews.length) {
+          reviewsBox.innerHTML = guideHTML + '<p class="text-xs text-slate-500">Aucun avis enregistré pour le moment.</p>';
+          return;
+        }
+        reviewsBox.innerHTML = guideHTML + reviews.map(r => {
+          const rating = clampRating(r.rating);
+          const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+          const clientLikes = Math.max(0, Number(r.likes) || 0);
+          const adminLikes = Math.max(0, Number(r.adminLikes) || 0);
+          const certified = Boolean(r.certified);
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-navy">${escapeHTML(r.name)} • ${escapeHTML(r.city)}</span>
+                  <span class="text-amber-500">${stars}</span>
+                  <span class="text-slate-500">(Clients : ${clientLikes})</span>
+                  ${certified ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Certifié</span>' : ''}
+                </div>
+                <p class="text-slate-600 mt-0.5">${escapeHTML(r.comment)}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="adjustAdminLike('${escapeAttr(r.id)}', -1)" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">−1</button>
+                <span class="px-2 py-1 rounded-lg bg-navy-50 text-navy font-bold">Admin ${adminLikes}</span>
+                <button type="button" onclick="adjustAdminLike('${escapeAttr(r.id)}', 1)" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">+1</button>
+                <button type="button" onclick="toggleCertifyReview('${escapeAttr(r.id)}')" class="px-2.5 py-1.5 rounded-lg ${certified ? 'bg-emerald-600 text-white' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'} font-semibold">${certified ? 'Certifié' : 'Certifier'}</button>
+                <button type="button" onclick="deleteAdminReview('${escapeAttr(r.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-navy font-semibold">Supprimer</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      (async () => {
+        try {
+          const cloudCfg = await loadSiteStateFromCloud();
+          if (cloudCfg && typeof cloudCfg === 'object') {
+            const mergedCfg = {
+              ...DEFAULT_ADMIN_CONFIG,
+              ...cloudCfg,
+              offerTexts: {
+                ...DEFAULT_ADMIN_CONFIG.offerTexts,
+                ...(cloudCfg.offerTexts || {})
+              },
+              zones: Array.isArray(cloudCfg.zones) && cloudCfg.zones.length
+                ? cloudCfg.zones
+                : DEFAULT_ADMIN_CONFIG.zones,
+              promos: Array.isArray(cloudCfg.promos) ? cloudCfg.promos : []
+            };
+            writeJSON(ADMIN_CONFIG_KEY, mergedCfg);
+            applyConfigToSite();
+          }
+        } catch (e) {
+          console.warn('Chargement config cloud ignoré :', e);
+        }
+
+        try {
+          await loadReviewsFromCloud();
+        } catch (e) {
+          console.warn('Chargement avis cloud ignoré :', e);
+        }
+
+        if (window.azuroSupabase) {
+          window.azuroSupabase.auth.onAuthStateChange((_event, session) => {
+            adminUnlocked = Boolean(session);
+            updateAdminQuickButton();
+            renderSavedReviews();
+          });
+        }
+      })();
+    </script>
 </script> 
 </body>
 </html>
