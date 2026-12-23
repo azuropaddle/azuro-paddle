@@ -1625,7 +1625,7 @@
             const myIds = new Set(readJSON(MY_REVIEWS_KEY, []));
             const myLikes = new Set(readJSON(MY_LIKES_KEY, []));
             const grid = document.getElementById('reviews-grid');
-            grid.querySelectorAll('[data-dynamic-review="true"]').forEach(el => el.remove());
+            grid.appendChild(createReviewCard(r, adminUnlocked || myIds.has(r.id), myLikes.has(r.id)));
 
             if (!Array.isArray(saved)) return;
             saved.forEach(r => {
