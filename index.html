@@ -2680,11 +2680,23 @@ function openAdminModal() {
       deleteMyReview = async function(id) {
         const myIds = readJSON(MY_REVIEWS_KEY, []);
         if (!myIds.includes(id)) return;
-        if (!adminUnlocked) {
-          alert("La suppression d'un avis publié nécessite d'être connecté en mode Admin.");
+        if (adminUnlocked) {
+          await deleteAdminReview(id);
           return;
         }
-        await deleteAdminReview(id);
+        try {
+          if (!window.azuroSupabase) return;
+          const { error } = await window.azuroSupabase.rpc('delete_own_review', {
+            review_id: id
+          });
+          if (error) throw error;
+          writeJSON(MY_REVIEWS_KEY, myIds.filter(item => item !== id));
+          writeJSON(MY_LIKES_KEY, readJSON(MY_LIKES_KEY, []).filter(item => item !== id));
+          await loadReviewsFromCloud();
+        } catch (err) {
+          console.error('Erreur suppression avis :', err);
+          alert("Impossible de supprimer l'avis pour le moment.");
+        }
       };
 
       deleteAdminReview = async function(id) {
