@@ -1625,13 +1625,12 @@
             const myIds = new Set(readJSON(MY_REVIEWS_KEY, []));
             const myLikes = new Set(readJSON(MY_LIKES_KEY, []));
             const grid = document.getElementById('reviews-grid');
-            grid.appendChild(createReviewCard(r, adminUnlocked || myIds.has(r.id), myLikes.has(r.id)));
 
             if (!Array.isArray(saved)) return;
             saved.forEach(r => {
                 if (!r || !r.id) return;
                 if (isUserBanned(r.name, r.city, 'reviews_only')) return;
-                grid.appendChild(createReviewCard(r, myIds.has(r.id), myLikes.has(r.id)));
+                grid.appendChild(createReviewCard(r, adminUnlocked || myIds.has(r.id), myLikes.has(r.id)));
             });
             if (adminUnlocked) {
                 renderAdminReviews();
