@@ -440,6 +440,8 @@
                             <select id="sms-duration" onchange="handleDurationChange()" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-limebrand">
                                 <option id="opt-2h" value="2h" data-rate="25">2 heures (25 € / pers.)</option>
                                 <option id="opt-4h" value="4h" data-rate="35" selected>4 heures (35 € / pers.)</option>
+                                <option id="opt-couple-2h" value="couple_2h" data-rate="90">Pack Couple 2h (1 parfum + 1 bouquet) — 90 €</option>
+                                <option id="opt-couple-4h" value="couple_4h" data-rate="120">Pack Couple 4h (2 parfums + 1 bouquet) — 120 €</option>
                             </select>
                         </div>
                     </div>
@@ -1788,6 +1790,21 @@
                 updateSMS();
             }
             return true;
+        }
+        function selectCoupleOffer(duration, price) {
+          const select = document.getElementById('sms-duration');
+            if (select) {
+                select.value = duration === '4h' ? 'couple_4h' : 'couple_2h';
+                select.dispatchEvent(new Event('change'));
+            }
+            const peopleEl = document.getElementById('sms-people-val');
+            if (peopleEl) {
+                peopleEl.textContent = '2';
+            }
+
+            updateSMS();
+            const target = document.getElementById('demande') || select;
+            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         function updateSMS() {
             const cfg = getAdminConfig();
