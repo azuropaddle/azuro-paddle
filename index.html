@@ -1821,7 +1821,9 @@
             const dateVal = document.getElementById('sms-date').value;
             const slot = document.getElementById('sms-slot').value.trim() || 'horaire à préciser';
 
-            const subtotal = (rate * people) + (bag ? cfg.bagPrice : 0) + (hasCase ? caseQty * cfg.casePrice : 0) + cityFee;
+            const isCouplePack = duration === 'couple_2h' || duration === 'couple_4h';
+            const basePrice = isCouplePack ? rate : rate * people;
+            const subtotal = basePrice + (bag ? cfg.bagPrice : 0) + (hasCase ? caseQty * cfg.casePrice : 0) + cityFee;
 
             const promoInput = document.getElementById('sms-promo');
             const promoState = getPromoState(cfg, promoInput ? promoInput.value : '');
@@ -1856,7 +1858,13 @@
                 discountPct > 0 ? `code ${promoState.promo.code}` : null
             ].filter(Boolean).join(', ');
             const optText = options ? ` (${options})` : '';
-            const msg = `${greeting}Je souhaite réserver pour ${people} personne(s) en formule ${duration} à ${locationText} le ${dateFR} (${slot})${optText}. Estimation : ${total} €.`;
+           const formuleLabel =
+               duration === 'couple_2h'
+               ? 'Pack Couple 2h (1 parfum + 1 bouquet + 2h paddle)'
+               : duration === 'couple_4h'
+               ? 'Pack Couple 4h (2 parfums + 1 bouquet + 4h paddle)'
+               : duration;
+            const msg = `${greeting}Je souhaite réserver pour ${people} personne(s) en formule ${formuleLabel} à ${locationText} le ${dateFR} (${slot})${optText}. Estimation : ${total} €.`;
 
             document.getElementById('sms-bubble').textContent = msg;
             document.getElementById('real-sms-link').href = `sms:+${cfg.phone}?body=${encodeURIComponent(msg)}`;
