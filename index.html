@@ -475,6 +475,26 @@
                                 <button type="button" onclick="changeCaseQty(1)" class="w-8 h-8 rounded-lg bg-slate-100 text-navy font-bold">+</button>
                             </div>
                         </div>
+                        
+                    <div id="sms-couple-block">
+                        <label class="flex items-center justify-between p-4 rounded-xl border border-rose-200 bg-rose-50/60 cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <input id="sms-couple" type="checkbox" onchange="toggleCoupleOffer()" class="w-5 h-5 accent-limebrand">
+                                <div>
+                                    <span id="sms-couple-label" class="font-semibold text-navy text-sm block">Offre Couple (bouquet de roses + parfum)</span>
+                                    <span id="sms-couple-sub" class="text-[11px] text-slate-500 block">Forfait duo : 90 € (2h, 1 parfum) ou 120 € (4h, 2 parfums)</span>
+                                </div>
+                            </div>
+                            <span id="sms-couple-badge" class="px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-bold shrink-0">120 €</span>
+                        </label>
+                        <div id="sms-couple-duration-wrap" class="hidden px-4 pb-4 pt-2 border-t border-rose-100 bg-rose-50/40 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-navy">Durée de l'Offre Couple :</span>
+                            <div class="inline-flex rounded-xl bg-white p-1 border border-rose-200 gap-1" role="group" aria-label="Durée de l'Offre Couple">
+                                <button id="sms-couple-dur-2h" type="button" onclick="setCoupleDuration('2h')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-navy text-white transition-colors">2h (90 €)</button>
+                                <button id="sms-couple-dur-4h" type="button" onclick="setCoupleDuration('4h')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-navy hover:bg-rose-50 transition-colors">4h (120 €)</button>
+                            </div>
+                        </div>
+                    </div>
                     </div>
 
                     <div id="sms-promo-wrap">
