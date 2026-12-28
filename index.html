@@ -259,59 +259,42 @@
                     </div>
                 </div>
             </div>
-            <!-- Offre Couple -->
-<div class="mt-8 rounded-2xl border border-emerald-500/30 bg-slate-900/60 p-6 shadow-lg">
-  <div class="mb-4 flex items-center justify-between gap-2">
-    <h3 class="text-xl font-bold text-white">Offre Couple</h3>
-    <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-      Clé en main
-    </span>
-  </div>
-  <p class="mb-5 text-sm text-slate-300">
-    Formules couple clés en main avec parfums, bouquet et paddles livrés prêts à l'eau sur la plage.
-  </p>
-
-  <div class="grid gap-4 sm:grid-cols-2">
-    <!-- Pack Couple 2h -->
-    <div class="flex flex-col justify-between rounded-xl border border-slate-700 bg-slate-800/70 p-4">
-      <div>
-        <div class="text-sm font-medium text-slate-300">Pack Couple 2h</div>
-        <div class="mt-1 text-3xl font-extrabold text-white">90 €</div>
-        <ul class="mt-3 space-y-1 text-sm text-slate-300">
-          <li> 1 parfum</li>
-          <li> 1 bouquet</li>
-          <li> 2h de paddle</li>
-        </ul>
-      </div>
-      <button
-        type="button"
-        onclick="selectCoupleOffer('2h', 90)"
-        class="mt-4 w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-          >
-        Choisir 2h (90 €)
-      </button>
+           <div id="couple-offer-card" class="mt-8 rounded-3xl bg-gradient-to-r from-navy via-navy-light to-navy p-8 sm:p-10 text-white shadow-xl border border-white/10">
+               <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                   <div class="space-y-4 max-w-2xl">
+                       <div class="flex flex-wrap items-center gap-2.5">
+                           <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold uppercase tracking-wide">
+                               <i class="fa-solid fa-heart text-rose-300"></i> Édition Romantique
+                           </span>
+                           <span id="couple-offer-durations" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-limebrand/20 border border-limebrand/40 text-limebrand text-xs font-bold uppercase tracking-wide">
+                                <i class="fa-regular fa-clock"></i> 2h ou 4h
+                            </span>
+                        </div>
+                       <h3 id="couple-offer-title" class="font-display font-extrabold text-2xl sm:text-3xl text-white">Offre Couple</h3>
+            <p id="couple-offer-desc" class="text-white/80 text-sm sm:text-base leading-relaxed">
+                Un bouquet de roses et un parfum inclus, pour une sortie inoubliable en duo (2h ou 4h).
+            </p>
+            <div class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-sm font-semibold text-white">
+                <i class="fa-solid fa-gift text-limebrand"></i>
+                <span id="couple-offer-includes">1 parfum (2h) ou 2 parfums (4h) + bouquet de roses</span>
+            </div>
+        </div>
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-4 shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
+                    <span class="block text-[11px] uppercase tracking-wider text-white/70 font-semibold">Forfait 2h</span>
+                    <span id="couple-offer-price-2h" class="font-display font-extrabold text-xl text-limebrand">90 €</span>
+                </div>
+                <div class="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
+                    <span class="block text-[11px] uppercase tracking-wider text-white/70 font-semibold">Forfait 4h</span>
+                    <span id="couple-offer-price-4h" class="font-display font-extrabold text-xl text-limebrand">120 €</span>
+                </div>
+            </div>
+            <button type="button" onclick="selectCoupleOffer()" class="px-7 py-3.5 rounded-full bg-limebrand hover:bg-limebrand-hover text-white font-bold text-sm sm:text-base shadow-lg shadow-limebrand/25 transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-heart"></i><span>Choisir l'Offre Couple</span>
+            </button>
+        </div>
     </div>
-
-    <!-- Pack Couple 4h -->
-    <div class="flex flex-col justify-between rounded-xl border border-slate-700 bg-slate-800/70 p-4">
-      <div>
-        <div class="text-sm font-medium text-slate-300">Pack Couple 4h</div>
-        <div class="mt-1 text-3xl font-extrabold text-white">120 €</div>
-        <ul class="mt-3 space-y-1 text-sm text-slate-300">
-          <li> 2 parfums</li>
-          <li> 1 bouquet</li>
-          <li> 4h de paddle</li>
-        </ul>
-      </div>
-      <button
-        type="button"
-        onclick="selectCoupleOffer('4h', 120)"
-        class="mt-4 w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-      >
-        Choisir 4h (120 €)
-      </button>
-    </div>
-  </div>
 </div>
         </div>
     </section>
