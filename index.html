@@ -1028,6 +1028,7 @@
     <script>
         let people = 2;
         let caseQty = 1;
+        let coupleDuration = '4h';
         let adminUnlocked = false;
         let failedAttempts = 0;
         let lockoutUntil = 0;
@@ -1794,21 +1795,50 @@
             }
             return true;
         }
-        function selectCoupleOffer(duration, price) {
-          const select = document.getElementById('sms-duration');
-            if (select) {
-                select.value = duration === '4h' ? 'couple_4h' : 'couple_2h';
-                select.dispatchEvent(new Event('change'));
-            }
-            const peopleEl = document.getElementById('sms-people-val');
-            if (peopleEl) {
-                peopleEl.textContent = '2';
-            }
+        function toggleCoupleOffer() {
+    const checked = document.getElementById('sms-couple')?.checked;
+    const wrap = document.getElementById('sms-couple-duration-wrap');
+    if (wrap) wrap.classList.toggle('hidden', !checked);
+    if (checked) {
+        const d = document.getElementById('sms-duration')?.value;
+        if (d === 'couple_2h') coupleDuration = '2h';
+        else if (d === 'couple_4h') coupleDuration = '4h';
+    }
+    updateSMS();
+}
 
-            updateSMS();
-            const target = document.getElementById('demande') || select;
-            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function setCoupleDuration(d) {
+    coupleDuration = d === '2h' ? '2h' : '4h';
+    const select = document.getElementById('sms-duration');
+    if (select && (select.value === 'couple_2h' || select.value === 'couple_4h')) {
+        select.value = coupleDuration === '2h' ? 'couple_2h' : 'couple_4h';
+    }
+    updateSMS();
+}
+
+    function selectCoupleOffer(duration, price) {
+        people = Math.max(2, people);
+        if (duration === '2h' || duration === '4h') {
+        coupleDuration = duration;
         }
+        const coupleEl = document.getElementById('sms-couple');
+        if (coupleEl) coupleEl.checked = true;
+        const wrap = document.getElementById('sms-couple-duration-wrap');
+        if (wrap) wrap.classList.remove('hidden');
+
+        const select = document.getElementById('sms-duration');
+        if (select) {
+            select.value = coupleDuration === '4h' ? 'couple_4h' : 'couple_2h';
+            select.dispatchEvent(new Event('change'));
+        }
+
+        const peopleEl = document.getElementById('sms-people-val');
+        if (peopleEl) peopleEl.textContent = String(people);
+
+        updateSMS();
+        const target = document.getElementById('demande') || select;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
         function updateSMS() {
             const cfg = getAdminConfig();
             const select = document.getElementById('sms-duration');
@@ -1824,8 +1854,36 @@
             const dateVal = document.getElementById('sms-date').value;
             const slot = document.getElementById('sms-slot').value.trim() || 'horaire à préciser';
 
-            const isCouplePack = duration === 'couple_2h' || duration === 'couple_4h';
-            const basePrice = isCouplePack ? rate : rate * people;
+            const coupleChecked = Boolean(document.getElementById('sms-couple')?.checked);
+            const isCoupleDurationSelect = duration === 'couple_2h' || duration === 'couple_4h';
+            const hasCouple = coupleChecked || isCoupleDurationSelect;
+
+            const effectiveCoupleDur = coupleChecked
+                ? coupleDuration
+                : (duration === 'couple_2h' ? '2h' : '4h');
+            const couplePrice = effectiveCoupleDur === '2h' ? 90 : 120;
+            const coupleDetails = effectiveCoupleDur === '2h'
+                ? '1 parfum + 1 bouquet + 2h paddle'
+                : '2 parfums + 1 bouquet + 4h paddle';
+
+            const dur2hBtn = document.getElementById('sms-couple-dur-2h');
+            const dur4hBtn = document.getElementById('sms-couple-dur-4h');
+            const coupleBadge = document.getElementById('sms-couple-badge');
+            if (dur2hBtn) {
+                dur2hBtn.className = effectiveCoupleDur === '2h'
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-navy text-white transition-colors'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-navy hover:bg-rose-50 transition-colors';
+            }
+            if (dur4hBtn) {
+                dur4hBtn.className = effectiveCoupleDur === '4h'
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-navy text-white transition-colors'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-navy hover:bg-rose-50 transition-colors';
+            }
+            if (coupleBadge) {
+                coupleBadge.textContent = `${couplePrice} €`;
+            }
+
+            const basePrice = hasCouple ? couplePrice : rate * people;
             const subtotal = basePrice + (bag ? cfg.bagPrice : 0) + (hasCase ? caseQty * cfg.casePrice : 0) + cityFee;
 
             const promoInput = document.getElementById('sms-promo');
@@ -1861,12 +1919,9 @@
                 discountPct > 0 ? `code ${promoState.promo.code}` : null
             ].filter(Boolean).join(', ');
             const optText = options ? ` (${options})` : '';
-           const formuleLabel =
-               duration === 'couple_2h'
-               ? 'Pack Couple 2h (1 parfum + 1 bouquet + 2h paddle)'
-               : duration === 'couple_4h'
-               ? 'Pack Couple 4h (2 parfums + 1 bouquet + 4h paddle)'
-               : duration;
+           const formuleLabel = hasCouple
+                ? `Pack Couple ${effectiveCoupleDur} (${coupleDetails})`
+                : duration;
             const msg = `${greeting}Je souhaite réserver pour ${people} personne(s) en formule ${formuleLabel} à ${locationText} le ${dateFR} (${slot})${optText}. Estimation : ${total} €.`;
 
             document.getElementById('sms-bubble').textContent = msg;
