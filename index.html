@@ -1748,9 +1748,26 @@
                 renderAdminBans();
             }
         }
-        function changePeople(delta) {
+function changePeople(delta) {
             const cfg = getAdminConfig();
             people = Math.min(cfg.maxPeople, Math.max(1, people + delta));
+
+            if (people !== 2) {
+                const coupleEl = document.getElementById('sms-couple');
+                if (coupleEl && coupleEl.checked) {
+                    coupleEl.checked = false;
+                }
+                const wrap = document.getElementById('sms-couple-duration-wrap');
+                if (wrap) {
+                    wrap.classList.add('hidden');
+                }
+                const select = document.getElementById('sms-duration');
+                if (select) {
+                    if (select.value === 'couple_2h') select.value = '2h';
+                    else if (select.value === 'couple_4h') select.value = '4h';
+                }
+            }
+
             updateSMS();
         }
         function handleDurationChange() {
